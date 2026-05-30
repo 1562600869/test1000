@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>彩色铅笔绘画学习班管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 {
+            color: white;
+            text-align: center;
+            padding: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding: 12px 24px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .tab:hover { background: rgba(255,255,255,0.3); }
+        .tab.active { background: white; color: #667eea; font-weight: bold; }
+        .panel {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            display: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .panel.active { display: block; }
+        .form-row { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+        .form-group { flex: 1; min-width: 150px; }
+        label { display: block; margin-bottom: 5px; color: #666; font-size: 14px; }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        button.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button.primary:hover { opacity: 0.9; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        th { background: #f8f9fa; color: #333; }
+        tr:hover { background: #f8f9fa; }
+        .grade-A { color: #28a745; font-weight: bold; }
+        .grade-B { color: #17a2b8; font-weight: bold; }
+        .grade-C { color: #ffc107; font-weight: bold; }
+        .grade-D { color: #dc3545; font-weight: bold; }
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+        .rank-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        .bar-chart {
+            display: flex;
+            align-items: flex-end;
+            height: 200px;
+            gap: 20px;
+            padding: 20px 0;
+        }
+        .bar-item { text-align: center; flex: 1; }
+        .bar {
+            width: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px 4px 0 0;
+            margin: 0 auto;
+        }
+        .bar-label { margin-top: 5px; font-size: 12px; color: #666; }
+        .color-dot {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🖍️ 彩色铅笔绘画学习班管理系统</h1>
+        
+        <div class="tabs">
+            <button class="tab active" data-tab="students">学员档案</button>
+            <button class="tab" data-tab="assignments">作业记录</button>
+            <button class="tab" data-tab="supplies">画材消耗</button>
+            <button class="tab" data-tab="ranking">作业排行</button>
+            <button class="tab" data-tab="statistics">统计分析</button>
+        </div>
+
+        <div class="panel active" id="students">
+            <h3>添加学员</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>昵称</label>
+                    <input type="text" id="student-nickname" placeholder="输入昵称">
+                </div>
+                <div class="form-group">
+                    <label>年龄段</label>
+                    <select id="student-age">
+                        <option value="儿童">儿童</option>
+                        <option value="少年">少年</option>
+                        <option value="成人">成人</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>学习阶段</label>
+                    <select id="student-level">
+                        <option value="基础">基础</option>
+                        <option value="提升">提升</option>
+                        <option value="进阶">进阶</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button class="primary" onclick="addStudent()">添加学员</button>
+                </div>
+            </div>
+            <table id="students-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>昵称</th>
+                        <th>年龄段</th>
+                        <th>学习阶段</th>
+                        <th>注册时间</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div class="panel" id="assignments">
+            <h3>添加作业记录</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>学员</label>
+                    <select id="assignment-student"></select>
+                </div>
+                <div class="form-group">
+                    <label>日期</label>
+                    <input type="date" id="assignment-date">
+                </div>
+                <div class="form-group">
+                    <label>作业类型</label>
+                    <select id="assignment-type">
+                        <option value="临摹">临摹</option>
+                        <option value="写生">写生</option>
+                        <option value="创作">创作</option>
+                        <option value="色彩练习">色彩练习</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>题材</label>
+                    <input type="text" id="assignment-subject" placeholder="如：风景、静物等">
+                </div>
+                <div class="form-group">
+                    <label>用时(小时)</label>
+                    <input type="number" id="assignment-duration" step="0.5" min="0">
+                </div>
+                <div class="form-group">
+                    <label>老师评级</label>
+                    <select id="assignment-grade">
+                        <option value="A">A</option>
+                        <option value="B">B</option>
+                        <option value="C">C</option>
+                        <option value="D">D</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button class="primary" onclick="addAssignment()">添加记录</button>
+                </div>
+            </div>
+            <table id="assignments-table">
+                <thead>
+                    <tr>
+                        <th>学员</th>
+                        <th>日期</th>
+                        <th>类型</th>
+                        <th>题材</th>
+                        <th>用时</th>
+                        <th>评级</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div class="panel" id="supplies">
+            <h3>添加画材消耗</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>学员</label>
+                    <select id="supply-student"></select>
+                </div>
+                <div class="form-group">
+                    <label>日期</label>
+                    <input type="date" id="supply-date">
+                </div>
+                <div class="form-group">
+                    <label>铅笔颜色</label>
+                    <input type="text" id="supply-color" placeholder="如：红色、蓝色、蓝色">
+                </div>
+                <div class="form-group">
+                    <label>数量(支)</label>
+                    <input type="number" id="supply-quantity" min="1">
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button class="primary" onclick="addSupply()">添加记录</button>
+                </div>
+            </div>
+            <table id="supplies-table">
+                <thead>
+                    <tr>
+                        <th>学员</th>
+                        <th>日期</th>
+                        <th>颜色</th>
+                        <th>数量</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div class="panel" id="ranking">
+            <h3>本月作业完成数量排行</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>年份</label>
+                    <select id="ranking-year"></select>
+                </div>
+                <div class="form-group">
+                    <label>月份</label>
+                    <select id="ranking-month"></select>
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button class="primary" onclick="loadRanking()">查询</button>
+                </div>
+            </div>
+            <div class="stats-card" id="ranking-list"></div>
+        </div>
+
+        <div class="panel" id="statistics">
+            <h3>学员评级分布统计</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>选择学员</label>
+                    <select id="stat-student" onchange="loadGradeDistribution()"></select>
+                </div>
+            </div>
+            <div class="bar-chart" id="grade-chart"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '';
+        
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab).classList.add('active');
+                if (tab.dataset.tab === 'statistics') loadGradeDistribution();
+                if (tab.dataset.tab === 'ranking') loadRanking();
+            });
+        });
+
+        document.getElementById('assignment-date').valueAsDate = new Date();
+        document.getElementById('supply-date').valueAsDate = new Date();
+
+        const yearSelect = document.getElementById('ranking-year');
+        const monthSelect = document.getElementById('ranking-month');
+        const now = new Date();
+        for (let y = now.getFullYear() - 2; y <= now.getFullYear() + 1; y++) {
+            const opt = document.createElement('option');
+            opt.value = y;
+            opt.textContent = y;
+            if (y === now.getFullYear()) opt.selected = true;
+            yearSelect.appendChild(opt);
+        }
+        for (let m = 1; m <= 12; m++) {
+            const opt = document.createElement('option');
+            opt.value = m;
+            opt.textContent = m + '月';
+            if (m === now.getMonth() + 1) opt.selected = true;
+            monthSelect.appendChild(opt);
+        }
+
+        async function loadStudents() {
+            const res = await fetch(API_BASE + '/api/students');
+            const students = await res.json();
+            const tbody = document.querySelector('#students-table tbody');
+            tbody.innerHTML = '';
+            students.forEach(s => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${s.id}</td><td>${s.nickname}</td><td>${s.age_group}</td><td>${s.level}</td><td>${new Date(s.created_at).toLocaleDateString()}</td>`;
+                tbody.appendChild(tr);
+            });
+
+            ['assignment-student', 'supply-student', 'stat-student'].forEach(id => {
+                const sel = document.getElementById(id);
+                sel.innerHTML = '';
+                students.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s.id;
+                    opt.textContent = s.nickname;
+                    sel.appendChild(opt);
+                });
+            });
+        }
+
+        async function loadAssignments() {
+            const res = await fetch(API_BASE + '/api/assignments');
+            const assignments = await res.json();
+            const tbody = document.querySelector('#assignments-table tbody');
+            tbody.innerHTML = '';
+            assignments.forEach(a => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${a.student_name}</td><td>${a.date}</td><td>${a.type}</td><td>${a.subject}</td><td>${a.duration}h</td><td class="grade-${a.grade}">${a.grade}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function loadSupplies() {
+            const res = await fetch(API_BASE + '/api/supplies');
+            const supplies = await res.json();
+            const tbody = document.querySelector('#supplies-table tbody');
+            tbody.innerHTML = '';
+            supplies.forEach(s => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${s.student_name}</td><td>${s.date}</td><td>${s.color}</td><td>${s.quantity}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function loadRanking() {
+            const year = document.getElementById('ranking-year').value;
+            const month = document.getElementById('ranking-month').value;
+            const res = await fetch(`${API_BASE}/api/ranking?year=${year}&month=${month}`);
+            const ranking = await res.json();
+            const list = document.getElementById('ranking-list');
+            list.innerHTML = '';
+            ranking.forEach((r, i) => {
+                const div = document.createElement('div');
+                div.className = 'rank-item';
+                div.innerHTML = `<span>#${i + 1} ${r.nickname}</span><span>${r.count} 份作业</span>`;
+                list.appendChild(div);
+            });
+        }
+
+        async function loadGradeDistribution() {
+            const studentId = document.getElementById('stat-student').value;
+            if (!studentId) return;
+            const res = await fetch(`${API_BASE}/api/grade-distribution?student_id=${studentId}`);
+            const data = await res.json();
+            const chart = document.getElementById('grade-chart');
+            chart.innerHTML = '';
+            const totalCount = data.reduce((sum, d) => sum + d.count, 0);
+            if (totalCount === 0) {
+                chart.innerHTML = '<div style="text-align:center;color:#999;padding:40px 0;width:100%">暂无评级记录</div>';
+                return;
+            }
+            const grades = ['A', 'B', 'C', 'D'];
+            const max = Math.max(...data.map(d => d.count), 1);
+            grades.forEach(g => {
+                const item = data.find(d => d.grade === g) || { count: 0 };
+                const height = (item.count / max) * 180;
+                const div = document.createElement('div');
+                div.className = 'bar-item';
+                div.innerHTML = `<div class="bar" style="height: ${height}px"></div><div class="bar-label">${g}: ${item.count}</div>`;
+                chart.appendChild(div);
+            });
+        }
+
+        async function addStudent() {
+            const nickname = document.getElementById('student-nickname').value;
+            const ageGroup = document.getElementById('student-age').value;
+            const level = document.getElementById('student-level').value;
+            if (!nickname) return alert('请输入昵称');
+            await fetch(API_BASE + '/api/students', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nickname, age_group: ageGroup, level })
+            });
+            document.getElementById('student-nickname').value = '';
+            loadStudents();
+        }
+
+        async function addAssignment() {
+            const studentId = document.getElementById('assignment-student').value;
+            const date = document.getElementById('assignment-date').value;
+            const type = document.getElementById('assignment-type').value;
+            const subject = document.getElementById('assignment-subject').value;
+            const duration = document.getElementById('assignment-duration').value;
+            const grade = document.getElementById('assignment-grade').value;
+            await fetch(API_BASE + '/api/assignments', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ student_id: studentId, date, type, subject, duration, grade })
+            });
+            document.getElementById('assignment-subject').value = '';
+            document.getElementById('assignment-duration').value = '';
+            loadAssignments();
+        }
+
+        async function addSupply() {
+            const studentId = document.getElementById('supply-student').value;
+            const date = document.getElementById('supply-date').value;
+            const color = document.getElementById('supply-color').value;
+            const quantity = document.getElementById('supply-quantity').value;
+            await fetch(API_BASE + '/api/supplies', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ student_id: studentId, date, color, quantity })
+            });
+            document.getElementById('supply-color').value = '';
+            document.getElementById('supply-quantity').value = '';
+            loadSupplies();
+        }
+
+        loadStudents();
+        loadAssignments();
+        loadSupplies();
+        loadRanking();
+    </script>
+</body>
+</html>
